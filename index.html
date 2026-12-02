@@ -25,7 +25,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
     <button data-page="guide"><span class="nav-ico">☷</span>Build guide</button>
   </nav>
   <div class="side-bottom">
-    <div class="side-note"><strong>Direct EXE export</strong>Bundle an HTML project into a Windows launcher EXE, or export a full Electron build project.</div>
+    <div class="side-note"><strong>Windows app export</strong>Bundle a browser launcher, or create a native Electron app with its own taskbar identity.</div>
     <div class="version">HTML2EXE Studio · Direct EXE exporter · v1.2</div>
   </div>
 </aside>
@@ -33,7 +33,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
   <header class="topbar"><div><div class="eyebrow">Desktop packaging toolkit</div><div class="top-title" id="pageTitle">Workspace</div></div><div class="top-actions"><div class="status-pill"><i class="dot"></i>Runs locally in your browser</div><button class="btn small ghost" id="resetBtn">↺ Reset</button></div></header>
 
   <section class="page active" id="page-workspace">
-    <div class="hero"><div class="hero-content"><div class="eyebrow">FROM WEB PROJECT TO WINDOWS APP</div><h1>Turn your <span class="gradient-text">HTML project</span><br>into a desktop app.</h1><p>Import your HTML and assets, preview everything, then download a Windows launcher EXE or a full Electron build project.</p><div class="hero-foot"><span class="tag">● HTML + assets</span><span class="tag">● Electron project</span><span class="tag">● Installer + portable EXE</span><span class="tag">● PNG/JPEG → ICO</span><span class="tag">● No account required</span></div></div></div>
+    <div class="hero"><div class="hero-content"><div class="eyebrow">FROM WEB PROJECT TO WINDOWS APP</div><h1>Turn your <span class="gradient-text">HTML project</span><br>into a desktop app.</h1><p>Import your HTML and assets, preview everything, then export a browser launcher or a full native Electron Windows app.</p><div class="hero-foot"><span class="tag">● HTML + assets</span><span class="tag">● Electron project</span><span class="tag">● Installer + portable EXE</span><span class="tag">● PNG/JPEG → ICO</span><span class="tag">● No account required</span></div></div></div>
     <div class="stats">
       <div class="stat"><div class="stat-label">Project status</div><div class="stat-value" id="statStatus">No project</div><div class="stat-sub">Waiting for HTML import</div></div>
       <div class="stat"><div class="stat-label">Source size</div><div class="stat-value" id="statSize">0 KB</div><div class="stat-sub">HTML document</div></div>
@@ -126,18 +126,19 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
           <div class="field"><label for="architecture">Target architecture</label><select id="architecture"><option value="x64">Windows 64-bit (x64)</option><option value="arm64">Windows ARM64</option></select><small>Most Windows PCs use x64.</small></div>
           <div class="field"><label for="outputFolder">Build output folder</label><input id="outputFolder" value="dist" maxlength="40"><small>Folder name inside the exported project.</small></div>
         </div>
-        <div class="callout blue section-gap">The generated build script downloads Electron and packaging dependencies using npm, so the first build requires an internet connection.</div>
+        <div class="callout blue section-gap">The generated build script downloads Electron and packaging dependencies using npm, so the first build requires an internet connection. For a custom pinned taskbar icon, keep <strong>Windows installer (.exe)</strong> enabled, keep <strong>Create Start Menu shortcut</strong> enabled, install that build, then pin the installed app. Do not pin the browser launcher: its window belongs to Edge/Chrome.</div>
       </div>
       <div class="panel">
-        <div class="panel-head"><div><div class="panel-title">Export build package</div><div class="panel-desc">Download an executable launcher now, or export an Electron project for a full native desktop package.</div></div><span class="chip">EXPORT</span></div>
+        <div class="panel-head"><div><div class="panel-title">Export build package</div><div class="panel-desc">The browser launcher uses Edge/Chrome. Export Electron for a separately branded Windows app.</div></div><span class="chip">EXPORT</span></div>
         <div class="step-list">
           <div class="step"><div class="step-num">✓</div><div><strong>1. Import your HTML</strong><p id="checkHtml">Waiting for an HTML document.</p></div></div>
           <div class="step"><div class="step-num">✓</div><div><strong>2. Configure the app</strong><p id="checkConfig">Default settings are ready to edit.</p></div></div>
           <div class="step"><div class="step-num">✓</div><div><strong>3. Select at least one target</strong><p id="checkTargets">Installer and portable builds selected.</p></div></div>
         </div>
         <div class="progress"><span id="buildProgress"></span></div>
-        <div class="inline-actions section-gap"><button class="btn primary" id="directExeBtn" style="flex:1">⬇ Build Browser Launcher EXE</button><button class="btn" id="exportBtn">Export Electron ZIP</button><button class="btn" id="downloadHtmlBtn">Save HTML</button></div>
-        <div class="callout green section-gap"><strong>Direct EXE:</strong> bundles your HTML and assets inside a Windows launcher. It opens in an Edge/Chrome app-style window and does not need Node.js. It does require a Chromium-based browser to be installed. For a native Electron desktop app with installer controls, export the Electron ZIP and build it on Windows.</div>
+        <div class="inline-actions section-gap"><button class="btn primary" id="directExeBtn" style="flex:1">⬇ Build Browser Launcher EXE (Edge/Chrome)</button><button class="btn" id="exportBtn">Export Electron ZIP</button><button class="btn" id="downloadHtmlBtn">Save HTML</button></div>
+        <div class="callout green section-gap"><strong>Browser Launcher EXE:</strong> bundles your HTML and assets, but it runs inside Edge or Chrome. Windows will use the browser process identity when you pin its window, so its taskbar icon can become the Edge/Chrome logo. This format cannot override the browser taskbar identity.</div>
+        <div class="callout blue section-gap"><strong>To pin your own logo:</strong> enable the Windows installer target, export the Electron ZIP, run <code>build-windows.bat</code> on Windows, install the generated installer, launch the installed app from Start, then pin that app. Do not pin the Browser Launcher EXE. The Electron app has its own AppUserModelID and taskbar relaunch icon.</div>
         <div class="tiny section-gap" id="exportStatus">Ready to prepare your project.</div>
       </div>
     </div>
@@ -156,7 +157,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
           <div class="step"><div class="step-num">2</div><div><strong>Extract the ZIP</strong><p>Right-click the ZIP in File Explorer and choose Extract All. Open the extracted project folder.</p></div></div>
           <div class="step"><div class="step-num">3</div><div><strong>Install Node.js</strong><p>Install a supported current Node.js LTS release on your Windows PC. The build script checks that Node and npm are available.</p></div></div>
           <div class="step"><div class="step-num">4</div><div><strong>Run the build script</strong><p>Double-click <code>build-windows.bat</code>. The first build downloads dependencies, so keep the computer online.</p></div></div>
-          <div class="step"><div class="step-num">5</div><div><strong>Find your executable</strong><p>When the script reports success, open the <code>dist</code> folder. The installer and/or portable EXE will be there.</p></div></div>
+          <div class="step"><div class="step-num">5</div><div><strong>Install the native app</strong><p>Run the installer in <code>dist</code>. Open the installed app from the Windows Start menu; do not use the Browser Launcher EXE for pinning.</p></div></div><div class="step"><div class="step-num">6</div><div><strong>Pin the installed app</strong><p>Right-click the running Electron app on the taskbar and choose Pin to taskbar. Its own AppUserModelID and relaunch icon identify it separately from Edge.</p></div></div>
         </div>
         <div class="callout blue section-gap"><strong>Important:</strong> this HTML5 tool prepares and exports the Windows app project. The final native EXE is compiled by Electron on your Windows computer, not inside the browser page.</div>
       </div>
@@ -331,7 +332,7 @@ function clampInt(v,min,max,fallback){const n=Number.parseInt(v,10);return Numbe
 function htmlWithAppIcon(source){if(!state.icon)return source;const tag='<link rel="icon" href="./assets/app.ico" type="image/x-icon">';if(/<head(?:\s[^>]*)?>/i.test(source))return source.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n'+tag);if(/<html(?:\s[^>]*)?>/i.test(source))return source.replace(/<html(?:\s[^>]*)?>/i,m=>m+'\n<head>'+tag+'</head>');return '<!doctype html><html><head>'+tag+'</head><body>'+source+'</body></html>';}
 function packageFiles(){const c=getConfig();const root=slug(c.name);const files=[];const put=(p,content)=>files.push({name:`${root}/${p}`,data:content});put('index.html',htmlWithAppIcon($('htmlEditor').value));for(const [p,file] of state.assets)put(safeRelative(p),file);
 if(state.icon){put('assets/app.ico',state.icon);if(state.iconPng)put('assets/app.png',state.iconPng);put('build/icon.ico',state.icon);put('build/installerIcon.ico',state.icon);put('build/uninstallerIcon.ico',state.icon);}
-const pkg={name:slug(c.name),version:c.version,description:c.description,author:c.author,license:'UNLICENSED',private:true,main:'main.cjs',scripts:{start:'electron .','build:windows':'electron-builder --win'},devDependencies:{electron:'^45.5.0','electron-builder':'^26.18.1'},build:{appId:c.id,productName:c.name,asar:true,directories:{output:c.output,buildResources:'build'},files:['**/*',`!${c.output}/**/*`,'!node_modules/**/*'],extraResources:state.icon?[{from:'assets/app.ico',to:'app.ico'},...(state.iconPng?[{from:'assets/app.png',to:'app.png'}]:[])]:[],win:{target:c.targets.map(t=>({target:t,arch:[c.arch]})),artifactName:'${productName}-${version}-${arch}.${ext}'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:c.allowDir,createDesktopShortcut:c.desktop,createStartMenuShortcut:c.start,shortcutName:c.name,...(state.icon?{installerIcon:'build/installerIcon.ico',uninstallerIcon:'build/uninstallerIcon.ico'}:{})},portable:{artifactName:'${productName}-${version}-portable-${arch}.${ext}'}}};if(state.icon)pkg.build.win.icon='build/icon.ico';put('package.json',JSON.stringify(pkg,null,2));
+const pkg={name:slug(c.name),version:c.version,description:c.description,author:c.author,license:'UNLICENSED',private:true,main:'main.cjs',scripts:{start:'electron .','build:windows':'electron-builder --win'},devDependencies:{electron:'^45.5.0','electron-builder':'^26.18.1'},build:{appId:c.id,productName:c.name,asar:true,directories:{output:c.output,buildResources:'build'},files:['**/*',`!${c.output}/**/*`,'!node_modules/**/*'],extraResources:state.icon?[{from:'assets/app.ico',to:'app.ico'},...(state.iconPng?[{from:'assets/app.png',to:'app.png'}]:[])]:[],win:{appId:c.id,target:c.targets.map(t=>({target:t,arch:[c.arch]})),artifactName:'${productName}-${version}-${arch}.${ext}'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:c.allowDir,createDesktopShortcut:c.desktop,createStartMenuShortcut:c.start,shortcutName:c.name,...(state.icon?{installerIcon:'build/installerIcon.ico',uninstallerIcon:'build/uninstallerIcon.ico'}:{})},portable:{artifactName:'${productName}-${version}-portable-${arch}.${ext}'}}};if(state.icon)pkg.build.win.icon='build/icon.ico';put('package.json',JSON.stringify(pkg,null,2));
 const main=`'use strict';
 const { app, BrowserWindow, shell, nativeImage } = require('electron');
 const fs = require('node:fs');
@@ -339,6 +340,7 @@ const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 
 const APP_ID = ${JSON.stringify(c.id)};
+const APP_NAME = ${JSON.stringify(c.name)};
 // These icon files are copied into the real resources folder, outside app.asar.
 // Windows Shell cannot use an asar virtual path for the taskbar relaunch icon.
 const resourceIcon = name => path.join(process.resourcesPath, name);
@@ -380,9 +382,21 @@ function createWindow() {
     // Native window/title-bar icon.
     win.setIcon(appIcon);
   }
-  if (process.platform === 'win32' && APP_ICON_ICO_PATH) {
-    // Physical ICO path outside app.asar, used by the Windows taskbar button.
-    win.setAppDetails({ appId: APP_ID, appIconPath: APP_ICON_ICO_PATH, appIconIndex: 0 });
+  if (process.platform === 'win32') {
+    // Keep the running window, installed Start Menu shortcut and pinned taskbar
+    // item on the same AppUserModelID. Explicit relaunch metadata prevents
+    // Windows from falling back to a hosting browser's icon/command.
+    const taskbarDetails = {
+      appId: APP_ID,
+      relaunchCommand: '"' + process.execPath + '"',
+      relaunchDisplayName: APP_NAME
+    };
+    if (APP_ICON_ICO_PATH) {
+      // This must be a physical .ico outside app.asar; Windows Shell reads it.
+      taskbarDetails.appIconPath = APP_ICON_ICO_PATH;
+      taskbarDetails.appIconIndex = 0;
+    }
+    win.setAppDetails(taskbarDetails);
   }
   ${c.hideMenu?'win.removeMenu();':''}
 
@@ -431,7 +445,9 @@ put('main.cjs',main);
 const bat=`@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\necho.\r\necho ================================================\r\necho   ${c.name.replace(/[\r\n%&|<>^"]/g,' ')} - Windows EXE Builder\r\necho ================================================\r\necho.\r\nwhere node >nul 2>nul\r\nif errorlevel 1 (\r\n  echo ERROR: Node.js was not found. Install a current Node.js LTS release, then reopen this script.\r\n  pause\r\n  exit /b 1\r\n)\r\nwhere npm >nul 2>nul\r\nif errorlevel 1 (\r\n  echo ERROR: npm was not found. Reinstall Node.js with npm included.\r\n  pause\r\n  exit /b 1\r\n)\r\necho Node.js version:\r\nnode --version\r\necho.\r\necho [1/2] Installing app build dependencies...\r\nnpm install\r\nif errorlevel 1 (\r\n  echo.\r\n  echo ERROR: Dependency installation failed. Check your internet connection and try again.\r\n  pause\r\n  exit /b 1\r\n)\r\necho.\r\necho [2/2] Creating Windows executable package(s)...\r\nnpm run build:windows\r\nif errorlevel 1 (\r\n  echo.\r\n  echo ERROR: The Windows build failed. Review the error messages above.\r\n  pause\r\n  exit /b 1\r\n)\r\necho.\r\necho SUCCESS! Check the "${c.output}" folder for your EXE file(s).\r\npause\r\n`;
 put('build-windows.bat',bat);
 put('.gitignore',`node_modules/\n${c.output}/\n.DS_Store\nThumbs.db\n`);
-const readme=`# ${c.name}\n\n${c.description||'A desktop application powered by HTML.'}\n\n## Build on Windows\n\n1. Install a current Node.js LTS release (npm is included).\n2. Extract this project folder from the ZIP.\n3. Double-click **build-windows.bat**.\n4. When it completes, open the **${c.output}** folder for your Windows executable(s).\n\nThe first build needs an internet connection to download Electron and electron-builder.\n\n**Icon refresh tip:** If you installed an older build or pinned it to the taskbar before changing the icon, unpin the old shortcut, install the new build, then pin the new shortcut. Windows can retain cached icons for old shortcuts.\n\n## Development\n\n\`\`\`bash\nnpm install\nnpm start\n\n# Create the selected Windows target(s)\nnpm run build:windows\n\`\`\`\n\n## Project layout\n\n- \`index.html\` — application entry page\n- Project root — imported local assets are kept at their original relative paths\n- \`main.cjs\` — Electron main process\n- \`assets/app.ico\` and \`assets/app.png\` — custom Windows and live window icons\n- \`build/icon.ico\` — custom Windows executable icon\n- \`resources/app.ico\` and \`resources/app.png\` — physical runtime icons outside app.asar\n- \`package.json\` — app metadata and packaging configuration\n\n## Security notes\n\nThe renderer has Node.js integration disabled, context isolation enabled and sandboxing enabled. Do not add Node.js APIs directly to the website. Review any third-party scripts or remote content included by your HTML before distributing the app.\n\n## Build settings\n\n- Application ID: \`${c.id}\`\n- Version: \`${c.version}\`\n- Windows architecture: \`${c.arch}\`\n- Targets: ${c.targets.join(', ')||'none'}\n\nAn unsigned build may show publisher or reputation warnings on Windows. Code signing is not configured by this template.\n`;
+const readme=`# ${c.name}\n\n${c.description||'A desktop application powered by HTML.'}\n\n## Build on Windows\n\n1. Install a current Node.js LTS release (npm is included).\n2. Extract this project folder from the ZIP.\n3. Double-click **build-windows.bat**.\n4. When it completes, open the **${c.output}** folder for your Windows executable(s).\n\nThe first build needs an internet connection to download Electron and electron-builder.\n\n**Taskbar pinning:** Do not pin the Browser Launcher EXE; it runs inside Edge/Chrome and inherits the browser taskbar identity. Install the NSIS installer, open the installed app from the Start Menu, then pin that running Electron app. Keep the Start Menu shortcut option enabled so the installed shortcut uses the same AppUserModelID.
+
+**Icon refresh tip:** If you pinned an older build, unpin it first, install the new build, launch the new app, and pin it again. Windows can retain cached icons for old shortcuts.\n\n## Development\n\n\`\`\`bash\nnpm install\nnpm start\n\n# Create the selected Windows target(s)\nnpm run build:windows\n\`\`\`\n\n## Project layout\n\n- \`index.html\` — application entry page\n- Project root — imported local assets are kept at their original relative paths\n- \`main.cjs\` — Electron main process\n- \`assets/app.ico\` and \`assets/app.png\` — custom Windows and live window icons\n- \`build/icon.ico\` — custom Windows executable icon\n- \`resources/app.ico\` and \`resources/app.png\` — physical runtime icons outside app.asar\n- \`package.json\` — app metadata and packaging configuration\n\n## Security notes\n\nThe renderer has Node.js integration disabled, context isolation enabled and sandboxing enabled. Do not add Node.js APIs directly to the website. Review any third-party scripts or remote content included by your HTML before distributing the app.\n\n## Build settings\n\n- Application ID: \`${c.id}\`\n- Version: \`${c.version}\`\n- Windows architecture: \`${c.arch}\`\n- Targets: ${c.targets.join(', ')||'none'}\n\nAn unsigned build may show publisher or reputation warnings on Windows. Code signing is not configured by this template.\n`;
 put('README.md',readme);
 return{files,root,config:c}}
 function crc32(bytes){let crc=-1;for(let i=0;i<bytes.length;i++){crc=(crc>>>8)^CRC_TABLE[(crc^bytes[i])&255]}return (crc^-1)>>>0}
@@ -513,8 +529,8 @@ async function buildDirectExe(){
     saveBlob(blob,`${root}.exe`);
     $('buildProgress').style.width='100%';$('exportStatus').textContent=`Windows EXE ready · ${bytesLabel(blob.size)} · ${files.length} bundled file(s)`;
     log(`Windows EXE generated (${bytesLabel(blob.size)}). It contains the HTML project and launcher runtime.`,'ok');
-    log('Runtime note: requires Microsoft Edge or Google Chrome on the target Windows PC.','warn');
-    toast('Working Windows EXE downloaded');
+    log('This is a browser-hosted launcher. Pinning its window uses the Edge/Chrome taskbar identity; use the installed Electron app for a separate taskbar icon.','warn');
+    toast('Browser launcher EXE downloaded');
   }catch(err){console.error(err);log(`EXE export failed: ${err.message}`,'error');modal('EXE export failed',err.message||'The executable could not be generated.');}
   finally{btn.disabled=false;}
 }
