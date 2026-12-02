@@ -96,7 +96,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
         <div class="panel-head"><div><div class="panel-title">Application icon</div><div class="panel-desc">Optional Windows icon in ICO format.</div></div><span class="chip">BRANDING</span></div>
         <div class="dropzone" id="iconDrop" style="min-height:190px"><div><div style="font-size:30px;margin-bottom:7px" id="iconPreview">🪟</div><strong id="iconName">Choose an app icon</strong><p id="iconInfo">Drop a PNG, JPEG or ICO here. Raster images are converted to a multi-size Windows ICO.</p><div class="inline-actions" style="justify-content:center"><button class="btn small" id="chooseIcon">Choose PNG / JPEG / ICO</button><button class="btn small ghost hidden" id="clearIcon">Remove icon</button></div></div></div>
         <input id="iconInput" type="file" accept=".ico,.png,.jpg,.jpeg,image/png,image/jpeg,image/x-icon" hidden>
-        <div class="callout section-gap blue"><strong>Automatic icon conversion:</strong> PNG and JPEG images are converted locally into a Windows <code>.ico</code> containing 16, 24, 32, 48, 64, 128 and 256 pixel sizes. Transparency is preserved for PNG files. The generated ICO is used by the Electron build and embedded into the direct Windows EXE.</div>
+        <div class="callout section-gap blue"><strong>Full Windows app branding:</strong> PNG and JPEG images are converted locally into a multi-size Windows <code>.ico</code>. In the Electron Windows build, that icon is applied to the EXE, the top-left window title bar, the Windows taskbar button, and the installer/uninstaller. The quick-launch EXE adds it as the page favicon, but Edge or Chrome controls its own native window and taskbar frame. Use the Electron Build ZIP for guaranteed native title-bar and taskbar branding.</div>
         <div class="panel-head section-gap"><div><div class="panel-title">What gets generated?</div><div class="panel-desc">Your exported ZIP contains a complete Electron starter project.</div></div></div>
         <div class="step-list">
           <div class="step"><div class="step-num">1</div><div><strong>Website files</strong><p>Your HTML entry page plus uploaded local assets.</p></div></div>
@@ -308,15 +308,27 @@ function slug(name){return String(name||'my-html-app').toLowerCase().trim().repl
 function validAppId(id){return /^[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)+$/.test(id)}
 function getConfig(){const name=$('appName').value.trim()||'My HTML App';const id=$('appId').value.trim()||`com.example.${slug(name).replace(/-/g,'')}`;const version=$('appVersion').value.trim()||'1.0.0';const width=clampInt($('windowWidth').value,480,3840,1200),height=clampInt($('windowHeight').value,360,2160,800),minWidth=clampInt($('minWidth').value,320,width,640),minHeight=clampInt($('minHeight').value,240,height,480);const targets=[];if($('makeInstaller').checked)targets.push('nsis');if($('makePortable').checked)targets.push('portable');return{name,id,version,description:$('appDescription').value.trim(),author:$('author').value.trim(),copyright:$('copyright').value.trim(),width,height,minWidth,minHeight,bg:$('backgroundColor').value,resizable:$('resizable').checked,fullscreen:$('fullscreen').checked,hideMenu:$('hideMenu').checked,targets,desktop:$('desktopShortcut').checked,start:$('startShortcut').checked,allowDir:$('allowInstallDir').checked,arch:$('architecture').value,output:safeRelative($('outputFolder').value.trim()||'dist').split('/')[0]}}
 function clampInt(v,min,max,fallback){const n=Number.parseInt(v,10);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback}
-function packageFiles(){const c=getConfig();const root=slug(c.name);const files=[];const put=(p,content)=>files.push({name:`${root}/${p}`,data:content});put('index.html',$('htmlEditor').value);for(const [p,file] of state.assets)put(safeRelative(p),file);
+function htmlWithAppIcon(source){if(!state.icon)return source;const tag='<link rel="icon" href="./assets/app.ico" type="image/x-icon">';if(/<head(?:\s[^>]*)?>/i.test(source))return source.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n'+tag);if(/<html(?:\s[^>]*)?>/i.test(source))return source.replace(/<html(?:\s[^>]*)?>/i,m=>m+'\n<head>'+tag+'</head>');return '<!doctype html><html><head>'+tag+'</head><body>'+source+'</body></html>';}
+function packageFiles(){const c=getConfig();const root=slug(c.name);const files=[];const put=(p,content)=>files.push({name:`${root}/${p}`,data:content});put('index.html',htmlWithAppIcon($('htmlEditor').value));for(const [p,file] of state.assets)put(safeRelative(p),file);
 if(state.icon)put('assets/app.ico',state.icon);
-const pkg={name:slug(c.name),version:c.version,description:c.description,author:c.author,license:'UNLICENSED',private:true,main:'main.cjs',scripts:{start:'electron .','build:windows':'electron-builder --win'},devDependencies:{electron:'^45.5.0','electron-builder':'^26.18.1'},build:{appId:c.id,productName:c.name,asar:true,directories:{output:c.output},files:['**/*',`!${c.output}/**/*`,'!node_modules/**/*'],win:{target:c.targets.map(t=>({target:t,arch:[c.arch]})),artifactName:'${productName}-${version}-${arch}.${ext}'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:c.allowDir,createDesktopShortcut:c.desktop,createStartMenuShortcut:c.start,shortcutName:c.name},portable:{artifactName:'${productName}-${version}-portable-${arch}.${ext}'}}};if(state.icon)pkg.build.win.icon='assets/app.ico';put('package.json',JSON.stringify(pkg,null,2));
+const pkg={name:slug(c.name),version:c.version,description:c.description,author:c.author,license:'UNLICENSED',private:true,main:'main.cjs',scripts:{start:'electron .','build:windows':'electron-builder --win'},devDependencies:{electron:'^45.5.0','electron-builder':'^26.18.1'},build:{appId:c.id,productName:c.name,asar:true,directories:{output:c.output},files:['**/*',`!${c.output}/**/*`,'!node_modules/**/*'],win:{target:c.targets.map(t=>({target:t,arch:[c.arch]})),artifactName:'${productName}-${version}-${arch}.${ext}'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:c.allowDir,createDesktopShortcut:c.desktop,createStartMenuShortcut:c.start,shortcutName:c.name,...(state.icon?{installerIcon:'assets/app.ico',uninstallerIcon:'assets/app.ico',installerHeaderIcon:'assets/app.ico'}:{})},portable:{artifactName:'${productName}-${version}-portable-${arch}.${ext}'}}};if(state.icon)pkg.build.win.icon='assets/app.ico';put('package.json',JSON.stringify(pkg,null,2));
 const main=`'use strict';
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, nativeImage } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 
 const APP_ID = ${JSON.stringify(c.id)};
+const APP_ICON_PATH = path.join(__dirname, 'assets', 'app.ico');
+let appIcon = null;
+try {
+  if (fs.existsSync(APP_ICON_PATH)) {
+    const loadedIcon = nativeImage.createFromPath(APP_ICON_PATH);
+    if (!loadedIcon.isEmpty()) appIcon = loadedIcon;
+  }
+} catch (error) {
+  console.warn('Could not load the custom app icon:', error);
+}
 app.setAppUserModelId(APP_ID);
 
 function createWindow() {
@@ -325,7 +337,7 @@ function createWindow() {
     minWidth: ${c.minWidth}, minHeight: ${c.minHeight},
     resizable: ${c.resizable}, fullscreen: ${c.fullscreen},
     autoHideMenuBar: ${c.hideMenu}, backgroundColor: ${JSON.stringify(c.bg)},
-    ${state.icon?"icon: path.join(__dirname, 'assets', 'app.ico'),":""}
+    icon: appIcon || undefined,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -333,6 +345,14 @@ function createWindow() {
       webSecurity: true
     }
   });
+  if (appIcon && !appIcon.isEmpty()) {
+    // Native window icon: shown in the title bar and by Windows for the app window.
+    win.setIcon(appIcon);
+    if (process.platform === 'win32') {
+      // Explicit taskbar relaunch icon so the taskbar button uses the uploaded ICO.
+      win.setAppDetails({ appId: APP_ID, appIconPath: APP_ICON_PATH, appIconIndex: 0 });
+    }
+  }
   ${c.hideMenu?'win.removeMenu();':''}
 
   // Keep local navigation inside this packaged application folder.
@@ -380,7 +400,7 @@ put('main.cjs',main);
 const bat=`@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\necho.\r\necho ================================================\r\necho   ${c.name.replace(/[\r\n%&|<>^"]/g,' ')} - Windows EXE Builder\r\necho ================================================\r\necho.\r\nwhere node >nul 2>nul\r\nif errorlevel 1 (\r\n  echo ERROR: Node.js was not found. Install a current Node.js LTS release, then reopen this script.\r\n  pause\r\n  exit /b 1\r\n)\r\nwhere npm >nul 2>nul\r\nif errorlevel 1 (\r\n  echo ERROR: npm was not found. Reinstall Node.js with npm included.\r\n  pause\r\n  exit /b 1\r\n)\r\necho Node.js version:\r\nnode --version\r\necho.\r\necho [1/2] Installing app build dependencies...\r\nnpm install\r\nif errorlevel 1 (\r\n  echo.\r\n  echo ERROR: Dependency installation failed. Check your internet connection and try again.\r\n  pause\r\n  exit /b 1\r\n)\r\necho.\r\necho [2/2] Creating Windows executable package(s)...\r\nnpm run build:windows\r\nif errorlevel 1 (\r\n  echo.\r\n  echo ERROR: The Windows build failed. Review the error messages above.\r\n  pause\r\n  exit /b 1\r\n)\r\necho.\r\necho SUCCESS! Check the "${c.output}" folder for your EXE file(s).\r\npause\r\n`;
 put('build-windows.bat',bat);
 put('.gitignore',`node_modules/\n${c.output}/\n.DS_Store\nThumbs.db\n`);
-const readme=`# ${c.name}\n\n${c.description||'A desktop application powered by HTML.'}\n\n## Build on Windows\n\n1. Install a current Node.js LTS release (npm is included).\n2. Extract this project folder from the ZIP.\n3. Double-click **build-windows.bat**.\n4. When it completes, open the **${c.output}** folder for your Windows executable(s).\n\nThe first build needs an internet connection to download Electron and electron-builder.\n\n## Development\n\n\`\`\`bash\nnpm install\nnpm start\n\n# Create the selected Windows target(s)\nnpm run build:windows\n\`\`\`\n\n## Project layout\n\n- \`index.html\` — application entry page\n- Project root — imported local assets are kept at their original relative paths\n- \`main.cjs\` — Electron main process\n- \`assets/app.ico\` — optional Windows icon\n- \`package.json\` — app metadata and packaging configuration\n\n## Security notes\n\nThe renderer has Node.js integration disabled, context isolation enabled and sandboxing enabled. Do not add Node.js APIs directly to the website. Review any third-party scripts or remote content included by your HTML before distributing the app.\n\n## Build settings\n\n- Application ID: \`${c.id}\`\n- Version: \`${c.version}\`\n- Windows architecture: \`${c.arch}\`\n- Targets: ${c.targets.join(', ')||'none'}\n\nAn unsigned build may show publisher or reputation warnings on Windows. Code signing is not configured by this template.\n`;
+const readme=`# ${c.name}\n\n${c.description||'A desktop application powered by HTML.'}\n\n## Build on Windows\n\n1. Install a current Node.js LTS release (npm is included).\n2. Extract this project folder from the ZIP.\n3. Double-click **build-windows.bat**.\n4. When it completes, open the **${c.output}** folder for your Windows executable(s).\n\nThe first build needs an internet connection to download Electron and electron-builder.\n\n## Development\n\n\`\`\`bash\nnpm install\nnpm start\n\n# Create the selected Windows target(s)\nnpm run build:windows\n\`\`\`\n\n## Project layout\n\n- \`index.html\` — application entry page\n- Project root — imported local assets are kept at their original relative paths\n- \`main.cjs\` — Electron main process\n- \`assets/app.ico\` — custom app icon used for the EXE, window title bar, taskbar and installer\n- \`package.json\` — app metadata and packaging configuration\n\n## Security notes\n\nThe renderer has Node.js integration disabled, context isolation enabled and sandboxing enabled. Do not add Node.js APIs directly to the website. Review any third-party scripts or remote content included by your HTML before distributing the app.\n\n## Build settings\n\n- Application ID: \`${c.id}\`\n- Version: \`${c.version}\`\n- Windows architecture: \`${c.arch}\`\n- Targets: ${c.targets.join(', ')||'none'}\n\nAn unsigned build may show publisher or reputation warnings on Windows. Code signing is not configured by this template.\n`;
 put('README.md',readme);
 return{files,root,config:c}}
 function crc32(bytes){let crc=-1;for(let i=0;i<bytes.length;i++){crc=(crc>>>8)^CRC_TABLE[(crc^bytes[i])&255]}return (crc^-1)>>>0}
@@ -441,7 +461,7 @@ async function buildDirectExe(){
   try{
     const c=getConfig(),root=slug(c.name);const files=[
       {name:'app.json',data:JSON.stringify({name:c.name,slug:root,entry:'index.html',icon:state.icon?'assets/app.ico':null})},
-      {name:'index.html',data:$('htmlEditor').value}
+      {name:'index.html',data:htmlWithAppIcon($('htmlEditor').value)}
     ];
     for(const [p,file] of state.assets){const rel=safeRelative(p);if(rel&&rel!=='app.json')files.push({name:rel,data:file});}
     if(state.icon)files.push({name:'assets/app.ico',data:state.icon});
