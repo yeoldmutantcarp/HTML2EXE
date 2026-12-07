@@ -41,4 +41,10 @@ assert.ok(has256pxImage, 'Windows app icon must include a complete 256x256 image
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 assert.equal(pkg.main, 'electron/main.cjs');
 assert.equal(pkg.devDependencies.electron, '45.6.1');
-console.log('PASS: website controls, ZIP import/export, valid 256px Windows icon, Electron shell and packaging config.');
+assert.ok(pkg.scripts['dist:win'].includes('--publish never'), 'Windows build must not implicitly publish outside the Release step');
+const workflow = readFileSync(resolve(root, '.github/workflows/build-windows.yml'), 'utf8');
+assert.ok(workflow.includes('gh release create'), 'Windows EXEs must be published as direct Release assets');
+assert.ok(workflow.includes('contents: write'), 'Release publishing needs contents write permission');
+assert.ok(!workflow.includes('actions/upload-artifact'), 'Windows EXEs must not be wrapped as a ZIP workflow artifact');
+assert.ok(html.includes('direct .exe downloads'), 'Website build guide must explain direct EXE downloads');
+console.log('PASS: website, ZIP project export, valid 256px icon, Electron shell, EXE packaging and direct Release publishing.');
