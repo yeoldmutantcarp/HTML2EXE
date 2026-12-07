@@ -17,7 +17,7 @@ for (const file of [
 }
 assert.ok(html.includes('readZipArchive'), 'ZIP archive import routine is missing');
 assert.ok(html.includes('createZip'), 'ZIP project export routine is missing');
-assert.ok(html.includes('Prepare Native Windows EXE ZIP'), 'Native EXE project export control is missing');
+assert.ok(html.includes('Export EXE Build Project (ZIP)'), 'Native EXE project export control is missing');
 
 const icon = readFileSync(resolve(root, 'assets/icons/app.ico'));
 assert.ok(icon.length >= 22, 'Windows app icon is empty or too small');
@@ -47,4 +47,7 @@ assert.ok(workflow.includes('gh release create'), 'Windows EXEs must be publishe
 assert.ok(workflow.includes('contents: write'), 'Release publishing needs contents write permission');
 assert.ok(!workflow.includes('actions/upload-artifact'), 'Windows EXEs must not be wrapped as a ZIP workflow artifact');
 assert.ok(html.includes('direct .exe downloads'), 'Website build guide must explain direct EXE downloads');
+assert.ok(html.includes("'build:windows':'electron-builder --win --publish never'"), 'Generated app builds must disable implicit publishing');
+assert.ok(html.includes('gh release create'), 'Generated projects must publish direct EXE downloads');
+assert.ok(!html.includes('actions/upload-artifact@v4'), 'Generated projects must not wrap EXE downloads in ZIP artifacts');
 console.log('PASS: website, ZIP project export, valid 256px icon, Electron shell, EXE packaging and direct Release publishing.');
