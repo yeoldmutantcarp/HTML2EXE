@@ -137,7 +137,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
           <div class="step"><div class="step-num">✓</div><div><strong>3. Select at least one target</strong><p id="checkTargets">Installer and portable builds selected.</p></div></div>
         </div>
         <div class="progress"><span id="buildProgress"></span></div>
-        <div class="inline-actions section-gap"><button class="btn primary" id="exportBtn" style="flex:1">⬇ Prepare Native Windows EXE ZIP</button><button class="btn" id="downloadHtmlBtn">Save HTML</button></div>
+        <div class="inline-actions section-gap"><button class="btn primary" id="exportBtn" style="flex:1">⬇ Export EXE Build Project (ZIP)</button><button class="btn" id="downloadHtmlBtn">Save HTML</button></div>
         <div class="callout green section-gap"><strong>Native Windows app:</strong> the exported project uses Electron and bundles its own Chromium runtime. It opens as a separate desktop application and does not launch your website inside Edge or Chrome.</div>
         <div class="callout blue section-gap"><strong>Build without installing Node.js:</strong> the project includes a GitHub Actions workflow. Upload the extracted project to GitHub; GitHub will build the Electron app and publish direct .exe downloads on the repository’s Releases page. Download the installer or portable .exe directly—no ZIP artifact.</div>
         <div class="tiny section-gap" id="exportStatus">Ready to prepare your project.</div>
@@ -322,7 +322,7 @@ function clampInt(v,min,max,fallback){const n=Number.parseInt(v,10);return Numbe
 function htmlWithAppIcon(source){if(!state.icon)return source;const tag='<link rel="icon" href="./assets/app.ico" type="image/x-icon">';if(/<head(?:\s[^>]*)?>/i.test(source))return source.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n'+tag);if(/<html(?:\s[^>]*)?>/i.test(source))return source.replace(/<html(?:\s[^>]*)?>/i,m=>m+'\n<head>'+tag+'</head>');return '<!doctype html><html><head>'+tag+'</head><body>'+source+'</body></html>';}
 function packageFiles(){const c=getConfig();const root=slug(c.name);const files=[];const put=(p,content)=>files.push({name:`${root}/${p}`,data:content});put('index.html',htmlWithAppIcon($('htmlEditor').value));for(const [p,file] of state.assets)put(safeRelative(p),file);
 if(state.icon){put('assets/app.ico',state.icon);if(state.iconPng)put('assets/app.png',state.iconPng);put('build/icon.ico',state.icon);put('build/installerIcon.ico',state.icon);put('build/uninstallerIcon.ico',state.icon);}
-const pkg={name:slug(c.name),version:c.version,description:c.description,author:c.author,license:'UNLICENSED',private:true,main:'main.cjs',scripts:{start:'electron .','build:windows':'electron-builder --win'},devDependencies:{electron:'45.6.1','electron-builder':'26.18.1'},build:{appId:c.id,productName:c.name,asar:true,directories:{output:c.output,buildResources:'build'},files:['**/*',`!${c.output}/**/*`,'!node_modules/**/*'],extraResources:state.icon?[{from:'assets/app.ico',to:'app.ico'},...(state.iconPng?[{from:'assets/app.png',to:'app.png'}]:[])]:[],win:{appId:c.id,target:c.targets.map(t=>({target:t,arch:[c.arch]})),artifactName:'${productName}-${version}-${arch}.${ext}'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:c.allowDir,createDesktopShortcut:c.desktop,createStartMenuShortcut:c.start,shortcutName:c.name,...(state.icon?{installerIcon:'build/installerIcon.ico',uninstallerIcon:'build/uninstallerIcon.ico'}:{})},portable:{artifactName:'${productName}-${version}-portable-${arch}.${ext}'}}};if(state.icon)pkg.build.win.icon='build/icon.ico';put('package.json',JSON.stringify(pkg,null,2));
+const pkg={name:slug(c.name),version:c.version,description:c.description,author:c.author,license:'UNLICENSED',private:true,main:'main.cjs',scripts:{start:'electron .','build:windows':'electron-builder --win --publish never'},devDependencies:{electron:'45.6.1','electron-builder':'26.18.1'},build:{appId:c.id,productName:c.name,asar:true,directories:{output:c.output,buildResources:'build'},files:['**/*',`!${c.output}/**/*`,'!node_modules/**/*'],extraResources:state.icon?[{from:'assets/app.ico',to:'app.ico'},...(state.iconPng?[{from:'assets/app.png',to:'app.png'}]:[])]:[],win:{appId:c.id,target:c.targets.map(t=>({target:t,arch:[c.arch]})),artifactName:'${productName}-${version}-${arch}.${ext}'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:c.allowDir,createDesktopShortcut:c.desktop,createStartMenuShortcut:c.start,shortcutName:c.name,...(state.icon?{installerIcon:'build/installerIcon.ico',uninstallerIcon:'build/uninstallerIcon.ico'}:{})},portable:{artifactName:'${productName}-${version}-portable-${arch}.${ext}'}}};if(state.icon)pkg.build.win.icon='build/icon.ico';put('package.json',JSON.stringify(pkg,null,2));
 const main=`'use strict';
 const { app, BrowserWindow, shell, nativeImage } = require('electron');
 const fs = require('node:fs');
@@ -486,7 +486,7 @@ ${c.description||'A native Windows desktop application powered by Electron.'}
 
 ## Download the actual Windows EXE
 
-This project uses Electron and publishes the built application as individual Windows `.exe` files. The downloads are direct GitHub Release assets, not a ZIP archive.
+This project uses Electron and publishes the finished application as individual Windows `.exe` files. The downloads are direct GitHub Release assets, not a ZIP archive.
 
 1. Open the repository's **Releases** page.
 2. Open the latest release.
@@ -501,12 +501,6 @@ GitHub builds the application on a Windows runner whenever source is pushed to \
 2. Run \`npm install\`.
 3. Run \`npm run build:windows\` and find the EXE files in \`${c.output}\`.
 
-## Build locally (optional)
-
-1. Install Node.js 24 or later on a Windows PC.
-2. Double-click \`build-windows.bat\`.
-3. When it finishes, open the \`${c.output}\` folder for the EXE files.
-
 ## App identity and icon
 
 The app has its own Electron process, Windows AppUserModelID, native window icon, taskbar relaunch icon, executable icon and installer icon. Install the app, launch it from the Start Menu, then pin that installed app to the taskbar. Do not pin a browser shortcut.
@@ -520,11 +514,11 @@ The app has its own Electron process, Windows AppUserModelID, native window icon
 - \`build/icon.ico\` — Windows executable icon (when supplied)
 - \`resources/app.ico\` and \`resources/app.png\` — physical runtime icons outside app.asar (when supplied)
 - \`package.json\` — app metadata and packaging configuration
-- \`.github/workflows/build-windows.yml\` — automatic Windows EXE build
+- \`.github/workflows/build-windows.yml\` — automatic Windows EXE build and direct Release publishing
 
 ## Security notes
 
-The renderer has Node.js integration disabled, context isolation enabled and sandboxing enabled. Do not add Node.js APIs directly to the website. Review third-party scripts and remote content included by your HTML before distributing the app.
+The renderer has Node.js integration disabled, context isolation enabled and sandboxing enabled. Do not add Node.js APIs directly to the website. Review imported projects and third-party scripts before distributing the app.
 
 ## Build settings
 
