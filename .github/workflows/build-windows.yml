@@ -9,10 +9,11 @@ on:
       - 'electron/**'
       - 'package.json'
       - '.github/workflows/build-windows.yml'
+      - 'tools/**'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
@@ -32,10 +33,20 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build Windows EXEs
         run: npm run dist:win
-      - name: Upload installer and portable EXE
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTML2EXE-Studio-Windows-EXE
-          path: dist/*.exe
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish direct EXE downloads (no ZIP)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: windows-build-${{ github.run_number }}
+        run: |
+          $installer = Get-ChildItem -Path "dist" -Filter "*.exe" -File | Where-Object { $_.Name -notmatch "portable" } | Select-Object -First 1
+          $portable = Get-ChildItem -Path "dist" -Filter "*.exe" -File | Where-Object { $_.Name -match "portable" } | Select-Object -First 1
+          if (-not $installer) { throw "The Windows installer EXE was not generated." }
+          if (-not $portable) { throw "The portable Electron EXE was not generated." }
+
+          $installerPath = Join-Path (Get-Location) "dist/HTML2EXE-Studio-Setup.exe"
+          $portablePath = Join-Path (Get-Location) "dist/HTML2EXE-Studio-Portable.exe"
+          Copy-Item -LiteralPath $installer.FullName -Destination $installerPath -Force
+          Copy-Item -LiteralPath $portable.FullName -Destination $portablePath -Force
+
+          gh release create "$env:RELEASE_TAG" "$installerPath" "$portablePath" --title "HTML2EXE Studio Windows build $env:GITHUB_RUN_NUMBER" --notes "Direct Windows executable downloads. Setup installs HTML2EXE Studio. Portable runs as a standalone Electron application. No ZIP extraction is required." --latest --target "$env:GITHUB_SHA"
