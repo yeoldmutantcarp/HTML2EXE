@@ -4,19 +4,17 @@ HTML2EXE Studio is a multi-file web and desktop application for importing HTML p
 
 ## Live website
 
-The GitHub Pages website is still served from the repository root using `index.html`. The existing website remains in place; the desktop-app files are additional project files.
+The GitHub Pages website is served from the repository root using `index.html`.
 
-## Download the native Windows EXE
+## Download the actual Windows EXE
 
-This repository now includes an Electron desktop shell and a GitHub Actions Windows build.
+This project builds HTML2EXE Studio as a native Electron application. The finished downloads are **individual .exe files**, published directly as GitHub Release assets (not wrapped in a ZIP).
 
-1. Open the repository's **Actions** tab.
-2. Choose **Build HTML2EXE Studio for Windows** and run the workflow.
-3. Open the completed run.
-4. Download the `HTML2EXE-Studio-Windows-EXE` artifact.
-5. Extract the artifact ZIP. It contains the Windows installer and portable EXE.
+1. Open the [latest release](https://github.com/yeoldmutantcarp/HTML2EXE/releases/latest).
+2. Download **HTML2EXE-Studio-Setup.exe** to install the app, or **HTML2EXE-Studio-Portable.exe** to run the portable app.
+3. Run the downloaded EXE. No ZIP extraction or local Node.js installation is required.
 
-The GitHub Windows runner compiles the application, so Node.js is not required on your own computer. The workflow artifact is retained for 14 days. The EXE is unsigned, so Windows may show a publisher or reputation warning.
+A new Windows build is published as a release whenever the app source changes on `main`. You can also start one manually from the **Actions** tab. The EXE is unsigned, so Windows may show a publisher or reputation warning.
 
 ## Optional local Windows build
 
@@ -37,7 +35,7 @@ The installer and portable EXE are written to `dist/`.
 - `electron/main.cjs` — native Electron window, AppUserModelID and taskbar identity
 - `electron/preload.cjs` — isolated preload bridge
 - `package.json` — Electron and electron-builder configuration
-- `.github/workflows/build-windows.yml` — automated Windows EXE build
+- `.github/workflows/build-windows.yml` — automated Windows EXE build and direct release publishing
 - `tools/verify-site.mjs` — project integrity checks
 
 ## Security
