@@ -126,10 +126,10 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
           <div class="field"><label for="architecture">Target architecture</label><select id="architecture"><option value="x64">Windows 64-bit (x64)</option><option value="arm64">Windows ARM64</option></select><small>Most Windows PCs use x64.</small></div>
           <div class="field"><label for="outputFolder">Build output folder</label><input id="outputFolder" value="dist" maxlength="40"><small>Folder name inside the exported project.</small></div>
         </div>
-        <div class="callout blue section-gap">The generated build script downloads Electron and packaging dependencies using npm, so the first build requires an internet connection. For a custom pinned taskbar icon, keep <strong>Windows installer (.exe)</strong> enabled, keep <strong>Create Start Menu shortcut</strong> enabled, install that build, then pin the installed app. Do not pin the browser-based shortcut: its window belongs to external browser.</div>
+        <div class="callout blue section-gap">The generated build script downloads Electron and packaging dependencies using npm, so the first build requires an internet connection. For a custom pinned taskbar icon, keep <strong>Windows installer (.exe)</strong> enabled, keep <strong>Create Start Menu shortcut</strong> enabled, install that build, then pin the installed app. Do not pin the native Electron app: its window belongs to external browser.</div>
       </div>
       <div class="panel">
-        <div class="panel-head"><div><div class="panel-title">Prepare native EXE build</div><div class="panel-desc">This export is a native Electron application. GitHub Actions can compile its Windows EXE without Node.js on your computer.</div></div><span class="chip">EXPORT</span></div>
+        <div class="panel-head"><div><div class="panel-title">Export build package</div><div class="panel-desc">This export is a native Electron application. GitHub Actions can compile its Windows EXE without Node.js on your computer.</div></div><span class="chip">EXPORT</span></div>
         <div class="step-list">
           <div class="step"><div class="step-num">✓</div><div><strong>1. Import your HTML</strong><p id="checkHtml">Waiting for an HTML document.</p></div></div>
           <div class="step"><div class="step-num">✓</div><div><strong>2. Configure the app</strong><p id="checkConfig">Default settings are ready to edit.</p></div></div>
@@ -138,7 +138,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
         <div class="progress"><span id="buildProgress"></span></div>
         <div class="inline-actions section-gap"><button class="btn primary" id="exportBtn" style="flex:1">⬇ Prepare Native Windows EXE ZIP</button><button class="btn" id="downloadHtmlBtn">Save HTML</button></div>
         <div class="callout green section-gap"><strong>Native Windows app:</strong> the exported project uses Electron and bundles its own Chromium runtime. It opens as a separate desktop application and does not launch your website inside Edge or Chrome.</div>
-        <div class="callout blue section-gap"><strong>Build without installing Node.js:</strong> the ZIP includes a GitHub Actions workflow. Upload the extracted project to a GitHub repository; GitHub builds the native Windows EXE for you. Download the artifact from the workflow run.</div>
+        <div class="callout blue section-gap"><strong>Build without installing Node.js:</strong> the ZIP includes a GitHub Actions workflow. Upload the extracted project to a GitHub repository; GitHub will build the Windows EXE for you. Download it from the workflow run’s Artifacts section.</div>
         <div class="tiny section-gap" id="exportStatus">Ready to prepare your project.</div>
       </div>
     </div>
@@ -158,9 +158,9 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
           <div class="step"><div class="step-num">3</div><div><strong>Upload the extracted project</strong><p>Upload every file and folder from the exported project, including <code>.github/workflows/build-windows.yml</code>, then commit to <code>main</code>.</p></div></div>
           <div class="step"><div class="step-num">4</div><div><strong>Open GitHub Actions</strong><p>The build starts after the commit. Otherwise, select “Build native Windows EXE” and choose “Run workflow”.</p></div></div>
           <div class="step"><div class="step-num">5</div><div><strong>Download the EXE artifact</strong><p>Open the successful workflow run and download the ZIP from its Artifacts section. Extract it to get your real Windows installer and/or portable EXE.</p></div></div>
-          <div class="step"><div class="step-num">6</div><div><strong>Install and pin your app</strong><p>Run the installer EXE, open the installed app from Start, then pin that app to the taskbar. It has its own icon and taskbar identity.</p></div></div>
+          <div class="step"><div class="step-num">6</div><div><strong>Install and pin your app</strong><p>Run the Setup installer, open the installed app from Start, then pin that app to the taskbar. It has its own icon and taskbar identity.</p></div></div>
         </div>
-        <div class="callout blue section-gap"><strong>Why this is a proper EXE:</strong> Electron packages its own Chromium runtime inside the desktop application. The app runs in its own process and window; it does not use an Edge or Chrome browser window.</div>
+        <div class="callout blue section-gap"><strong>Why this is a proper EXE:</strong> Electron packages its own Chromium runtime inside the desktop application. The app runs in its own process and window; it does not use an separate browser window.</div>
       </div>
       <div class="panel">
         <div class="panel-head"><div><div class="panel-title">Optional local build</div><div class="panel-desc">For users who already have Node.js installed on Windows.</div></div></div>
@@ -433,12 +433,8 @@ app.on('window-all-closed', () => {
 put('main.cjs',main);
 const bat=`@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\necho.\r\necho ================================================\r\necho   ${c.name.replace(/[\r\n%&|<>^"]/g,' ')} - Windows EXE Builder\r\necho ================================================\r\necho.\r\nwhere node >nul 2>nul\r\nif errorlevel 1 (\r\n  echo ERROR: Node.js was not found. Install a current Node.js LTS release, then reopen this script.\r\n  pause\r\n  exit /b 1\r\n)\r\nwhere npm >nul 2>nul\r\nif errorlevel 1 (\r\n  echo ERROR: npm was not found. Reinstall Node.js with npm included.\r\n  pause\r\n  exit /b 1\r\n)\r\necho Node.js version:\r\nnode --version\r\necho.\r\necho [1/2] Installing app build dependencies...\r\nnpm install\r\nif errorlevel 1 (\r\n  echo.\r\n  echo ERROR: Dependency installation failed. Check your internet connection and try again.\r\n  pause\r\n  exit /b 1\r\n)\r\necho.\r\necho [2/2] Creating Windows executable package(s)...\r\nnpm run build:windows\r\nif errorlevel 1 (\r\n  echo.\r\n  echo ERROR: The Windows build failed. Review the error messages above.\r\n  pause\r\n  exit /b 1\r\n)\r\necho.\r\necho SUCCESS! Check the "${c.output}" folder for your EXE file(s).\r\npause\r\n`;
 put('build-windows.bat',bat);
-put('.gitignore',\`node_modules/
-\${c.output}/
-.DS_Store
-Thumbs.db
-\`);
-const workflow=\`name: Build native Windows EXE
+put('.gitignore',`node_modules/\n${c.output}/\n.DS_Store\nThumbs.db\n`);
+const workflow=`name: Build native Windows EXE
 
 on:
   workflow_dispatch:
@@ -467,15 +463,15 @@ jobs:
       - name: Upload Windows EXE files
         uses: actions/upload-artifact@v4
         with:
-          name: \${root}-windows-exe
-          path: \${c.output}/*.exe
+          name: ${root}-windows-exe
+          path: ${c.output}/*.exe
           if-no-files-found: error
           retention-days: 14
-\`;
+`;
 put('.github/workflows/build-windows.yml',workflow);
-const readme=\`# \${c.name}
+const readme=`# ${c.name}
 
-\${c.description||'A native Windows desktop application powered by Electron.'}
+${c.description||'A native Windows desktop application powered by Electron.'}
 
 ## Build a real Windows EXE without installing Node.js
 
@@ -485,7 +481,7 @@ This project uses Electron, which includes its own Chromium runtime. The finishe
 2. Extract this ZIP and upload **all files and folders** to the repository, including the <code>.github</code> folder.
 3. Commit the files to the repository's \`main\` branch.
 4. Open the repository's **Actions** tab and choose **Build native Windows EXE** if the workflow has not started automatically.
-5. Open the completed workflow run and download the \`\${root}-windows-exe\` artifact from its **Artifacts** section.
+5. Open the completed workflow run and download the \`${root}-windows-exe\` artifact from its **Artifacts** section.
 6. Extract the downloaded artifact ZIP. Run the installer EXE (the file without “portable” in its name) if you selected the installer target, or run the portable EXE directly.
 
 GitHub's Windows build runner performs the compilation, so Node.js does not need to be installed on your own computer. The workflow artifact is retained for 14 days.
@@ -494,7 +490,7 @@ GitHub's Windows build runner performs the compilation, so Node.js does not need
 
 1. Install Node.js 24 or later on a Windows PC.
 2. Double-click \`build-windows.bat\`.
-3. When it finishes, open the \`\${c.output}\` folder for the EXE files.
+3. When it finishes, open the \`${c.output}\` folder for the EXE files.
 
 ## App identity and icon
 
@@ -517,13 +513,13 @@ The renderer has Node.js integration disabled, context isolation enabled and san
 
 ## Build settings
 
-- Application ID: \`\${c.id}\`
-- Version: \`\${c.version}\`
-- Windows architecture: \`\${c.arch}\`
-- Targets: \${c.targets.join(', ')||'none'}
+- Application ID: \`${c.id}\`
+- Version: \`${c.version}\`
+- Windows architecture: \`${c.arch}\`
+- Targets: ${c.targets.join(', ')||'none'}
 
 An unsigned build may show publisher or reputation warnings on Windows. Code signing is not configured by this template.
-\`;
+`;
 put('README.md',readme);
 return{files,root,config:c}}
 function crc32(bytes){let crc=-1;for(let i=0;i<bytes.length;i++){crc=(crc>>>8)^CRC_TABLE[(crc^bytes[i])&255]}return (crc^-1)>>>0}
