@@ -139,7 +139,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
         <div class="progress"><span id="buildProgress"></span></div>
         <div class="inline-actions section-gap"><button class="btn primary" id="exportBtn" style="flex:1">⬇ Prepare Native Windows EXE ZIP</button><button class="btn" id="downloadHtmlBtn">Save HTML</button></div>
         <div class="callout green section-gap"><strong>Native Windows app:</strong> the exported project uses Electron and bundles its own Chromium runtime. It opens as a separate desktop application and does not launch your website inside Edge or Chrome.</div>
-        <div class="callout blue section-gap"><strong>Build without installing Node.js:</strong> the ZIP includes a GitHub Actions workflow. Upload the extracted project to a GitHub repository; GitHub will build the Windows EXE for you. Download it from the workflow run’s Artifacts section.</div>
+        <div class="callout blue section-gap"><strong>Build without installing Node.js:</strong> the project includes a GitHub Actions workflow. Upload the extracted project to GitHub; GitHub will build the Electron app and publish direct .exe downloads on the repository’s Releases page. Download the installer or portable .exe directly—no ZIP artifact.</div>
         <div class="tiny section-gap" id="exportStatus">Ready to prepare your project.</div>
       </div>
     </div>
@@ -158,7 +158,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1
           <div class="step"><div class="step-num">2</div><div><strong>Create a GitHub repository</strong><p>Create a new empty repository for the app you are converting.</p></div></div>
           <div class="step"><div class="step-num">3</div><div><strong>Upload the extracted project</strong><p>Upload every file and folder from the exported project, including <code>.github/workflows/build-windows.yml</code>, then commit to <code>main</code>.</p></div></div>
           <div class="step"><div class="step-num">4</div><div><strong>Open GitHub Actions</strong><p>The build starts after the commit. Otherwise, select “Build native Windows EXE” and choose “Run workflow”.</p></div></div>
-          <div class="step"><div class="step-num">5</div><div><strong>Download the EXE artifact</strong><p>Open the successful workflow run and download the ZIP from its Artifacts section. Extract it to get your real Windows installer and/or portable EXE.</p></div></div>
+          <div class="step"><div class="step-num">5</div><div><strong>Download the actual EXE</strong><p>Open the repository’s Releases page and download the Setup.exe or Portable.exe asset directly. These are real Electron executables, not ZIP archives.</p></div></div>
           <div class="step"><div class="step-num">6</div><div><strong>Install and pin your app</strong><p>Run the Setup installer, open the installed app from Start, then pin that app to the taskbar. It has its own icon and taskbar identity.</p></div></div>
         </div>
         <div class="callout blue section-gap"><strong>Why this is a proper EXE:</strong> Electron packages its own Chromium runtime inside the desktop application. The app runs in its own process and window; it does not use an separate browser window.</div>
@@ -443,7 +443,7 @@ on:
     branches: [main, master]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -461,31 +461,45 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build native Windows EXE
         run: npm run build:windows
-      - name: Upload Windows EXE files
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${root}-windows-exe
-          path: ${c.output}/*.exe
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish direct EXE downloads (no ZIP)
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RELEASE_TAG: windows-build-\${{ github.run_number }}
+        run: |
+          $installer = Get-ChildItem -Path "${c.output}" -Filter "*.exe" -File | Where-Object { $_.Name -notmatch "portable" } | Select-Object -First 1
+          $portable = Get-ChildItem -Path "${c.output}" -Filter "*.exe" -File | Where-Object { $_.Name -match "portable" } | Select-Object -First 1
+          if (-not $installer) { throw "The Windows installer EXE was not generated." }
+          if (-not $portable) { throw "The portable Electron EXE was not generated." }
+
+          $installerPath = Join-Path (Get-Location) "${c.output}/${root}-Setup.exe"
+          $portablePath = Join-Path (Get-Location) "${c.output}/${root}-Portable.exe"
+          Copy-Item -LiteralPath $installer.FullName -Destination $installerPath -Force
+          Copy-Item -LiteralPath $portable.FullName -Destination $portablePath -Force
+
+          gh release create "$env:RELEASE_TAG" "$installerPath" "$portablePath" --title "${c.name} Windows build $env:GITHUB_RUN_NUMBER" --notes "Direct Windows executable downloads. Download either EXE directly. No ZIP extraction is required." --latest --target "$env:GITHUB_SHA"
 `;
 put('.github/workflows/build-windows.yml',workflow);
 const readme=`# ${c.name}
 
 ${c.description||'A native Windows desktop application powered by Electron.'}
 
-## Build a real Windows EXE without installing Node.js
+## Download the actual Windows EXE
 
-This project uses Electron, which includes its own Chromium runtime. The finished application runs as a standalone desktop app; it does not open in Microsoft Edge or Google Chrome.
+This project uses Electron and publishes the built application as individual Windows `.exe` files. The downloads are direct GitHub Release assets, not a ZIP archive.
 
-1. Create a new, empty GitHub repository.
-2. Extract this ZIP and upload **all files and folders** to the repository, including the <code>.github</code> folder.
-3. Commit the files to the repository's \`main\` branch.
-4. Open the repository's **Actions** tab and choose **Build native Windows EXE** if the workflow has not started automatically.
-5. Open the completed workflow run and download the \`${root}-windows-exe\` artifact from its **Artifacts** section.
-6. Extract the downloaded artifact ZIP. Run the installer EXE (the file without “portable” in its name) if you selected the installer target, or run the portable EXE directly.
+1. Open the repository's **Releases** page.
+2. Open the latest release.
+3. Download the installer EXE to install the app, or the portable EXE to run it without installing.
+4. Run the downloaded EXE directly. No ZIP extraction and no local Node.js installation are required.
 
-GitHub's Windows build runner performs the compilation, so Node.js does not need to be installed on your own computer. The workflow artifact is retained for 14 days.
+GitHub builds the application on a Windows runner whenever source is pushed to \`main\`. The EXE is unsigned, so Windows may show a publisher or reputation warning.
+
+## Build locally (optional)
+
+1. Install Node.js 24 or later on a Windows PC.
+2. Run \`npm install\`.
+3. Run \`npm run build:windows\` and find the EXE files in \`${c.output}\`.
 
 ## Build locally (optional)
 
