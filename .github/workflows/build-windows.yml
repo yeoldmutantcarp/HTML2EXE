@@ -1,0 +1,41 @@
+name: Build HTML2EXE Studio for Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/**'
+      - 'electron/**'
+      - 'package.json'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Build installer and portable EXE
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify project
+        run: npm run check
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows EXEs
+        run: npm run dist:win
+      - name: Upload installer and portable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTML2EXE-Studio-Windows-EXE
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
